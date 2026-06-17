@@ -1,0 +1,18 @@
+# SPA-routing: stuur alle onbekende paden naar index.html
+# zodat React Router (bv. /spel, /admin/dashboard) ook werkt na een refresh.
+Options -MultiViews
+RewriteEngine On
+RewriteBase /
+
+# Bestaande bestanden/mappen normaal serveren.
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+
+# --- HTTPS afdwingen ---
+# Geolocatie werkt ENKEL op HTTPS. Zet dit AAN nadat je in het
+# InfinityFree-paneel een (gratis) SSL-certificaat hebt geactiveerd,
+# anders krijg je een laad-/redirectfout.
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

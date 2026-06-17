@@ -1,0 +1,48 @@
+name: Deploy to InfinityFree
+
+# Bouwt de app en uploadt de dist/ via FTP naar InfinityFree
+# bij elke push naar main (of handmatig via "Run workflow").
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Voorkomt dat twee deploys tegelijk lopen.
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          # Vite bakt deze VITE_*-variabelen in de build in.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_ADMIN_PASSWORD: ${{ secrets.VITE_ADMIN_PASSWORD }}
+
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # Inhoud van de build...
+          local-dir: ./dist/
+          # ...naar de webroot van InfinityFree.
+          server-dir: /htdocs/

@@ -86,6 +86,56 @@ De Row Level Security-policies staan **open** (anon mag lezen/schrijven) zodat h
 werkt zonder accounts. Voor een publieke uitrol kan je dit aanscherpen: schrijfacties via
 Supabase Edge Functions of met team-/admin-auth. Zie de opmerkingen in `supabase/schema.sql`.
 
+## Automatisch deployen naar InfinityFree
+
+InfinityFree heeft geen Git-integratie, dus de app wordt automatisch gebouwd en via **FTP**
+geüpload met een **GitHub Actions**-workflow ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+Elke push naar `main` zet de nieuwe versie live (of handmatig via *Actions → Run workflow*).
+
+### Eenmalige instelling
+
+**1. FTP-gegevens ophalen** (InfinityFree control panel → *Files → FTP Accounts* / *FTP Details*):
+
+| Gegeven      | Voorbeeld         |
+| ------------ | ----------------- |
+| FTP hostname | `ftpupload.net`   |
+| Username     | `if0_xxxxxxxx`    |
+| Password     | (je account-wachtwoord) |
+
+De webroot is `htdocs/` (dat staat al ingesteld in de workflow).
+
+**2. GitHub Secrets toevoegen** (repo → *Settings → Secrets and variables → Actions → New
+repository secret*). Maak deze 6 secrets:
+
+| Secret                          | Waarde                                            |
+| ------------------------------- | ------------------------------------------------- |
+| `FTP_SERVER`                    | je FTP hostname (bv. `ftpupload.net`)             |
+| `FTP_USERNAME`                  | je FTP username (`if0_...`)                       |
+| `FTP_PASSWORD`                  | je FTP wachtwoord                                 |
+| `VITE_SUPABASE_URL`             | `https://qasjwsbgrkdckipnihyw.supabase.co`        |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | je `sb_publishable_...` key                       |
+| `VITE_ADMIN_PASSWORD`           | je admin-wachtwoord                               |
+
+**3. SSL/HTTPS aanzetten** (belangrijk!). Geolocatie werkt enkel op HTTPS. Activeer in het
+InfinityFree-paneel een **gratis SSL-certificaat** voor je (sub)domein. Zet daarna de
+HTTPS-redirect aan door de laatste regels in [`public/.htaccess`](public/.htaccess) te
+ontkommentariëren.
+
+**4. Pushen:**
+
+```bash
+git add -A
+git commit -m "Setup InfinityFree auto-deploy"
+git push
+```
+
+De workflow draait nu automatisch; volg hem onder het tabblad **Actions** op GitHub.
+
+> **Let op:** `VITE_*`-variabelen worden tijdens de build in de JavaScript gebakken en zijn dus
+> leesbaar in de browser. Dat is prima voor de Supabase **publishable** key, maar betekent dat het
+> admin-wachtwoord (MVP) niet écht geheim is. Voor een steviger admin-login is later een
+> server-/Supabase-auth-oplossing nodig.
+
 ## Scripts
 
 | Commando            | Doel                                  |
